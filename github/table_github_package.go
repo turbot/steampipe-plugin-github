@@ -2,7 +2,6 @@ package github
 
 import (
 	"context"
-	"net/url"
 
 	"github.com/google/go-github/v93/github"
 
@@ -113,8 +112,6 @@ func tableGitHubPackageGet(ctx context.Context, d *plugin.QueryData, h *plugin.H
 	org := d.EqualsQuals["organization"].GetStringValue()
 	name := d.EqualsQuals["name"].GetStringValue()
 	packageType := d.EqualsQuals["package_type"].GetStringValue()
-
-	name = url.QueryEscape(name)
 
 	// Fetch the package
 	pkg, _, err := client.Organizations.GetPackage(ctx, org, packageType, name)

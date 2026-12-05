@@ -166,8 +166,8 @@ func TestGetRepositorySBOMCancellation(t *testing.T) {
 				}
 			})
 			sbom, err := getRepositorySBOM(ctx, client, "owner", "repo", time.Hour)
-			if sbom != nil || !errors.Is(err, want) {
-				t.Fatalf("got (%v, %v), want %v", sbom, err, want)
+			if sbom != nil || !errors.Is(err, want) || !strings.Contains(err.Error(), "waiting for SBOM generation for owner/repo") {
+				t.Fatalf("got (%v, %v), want a repository-specific error wrapping %v", sbom, err, want)
 			}
 			if fetches.Load() != 1 {
 				t.Fatalf("got %d fetches, want 1", fetches.Load())

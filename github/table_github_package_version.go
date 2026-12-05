@@ -2,7 +2,6 @@ package github
 
 import (
 	"context"
-	"net/url"
 	"strings"
 
 	"github.com/google/go-github/v93/github"
@@ -47,7 +46,7 @@ func tableGitHubPackageVersion() *plugin.Table {
 			{Name: "updated_at", Type: proto.ColumnType_TIMESTAMP, Description: "Timestamp when the package version was last updated.", Transform: transform.FromField("PackageVersion.UpdatedAt").NullIfZero().Transform(convertTimestamp)},
 
 			// JSON fields
-			{Name: "tags", Type: proto.ColumnType_JSON, Description: "Tags associated with the package version.", Transform: transform.FromField("PackageVersion.Metadata.Container.Tags")},
+			{Name: "tags", Type: proto.ColumnType_JSON, Description: "Tags associated with the package version.", Transform: transform.From(packageVersionTags)},
 			{Name: "metadata", Type: proto.ColumnType_JSON, Description: "Metadata of the package version.", Transform: transform.FromField("PackageVersion.Metadata")},
 			{Name: "author", Type: proto.ColumnType_JSON, Description: "Author of the package version.", Transform: transform.FromField("PackageVersion.Author")},
 			{Name: "release", Type: proto.ColumnType_JSON, Description: "Release information of the package version.", Transform: transform.FromField("PackageVersion.Release")},
@@ -60,6 +59,23 @@ type PackageVersionInfo struct {
 	PackageType    string
 	Visibility     string
 	PackageVersion *github.PackageVersion
+}
+
+func packageVersionTags(_ context.Context, d *transform.TransformData) (interface{}, error) {
+	info, ok := d.HydrateItem.(PackageVersionInfo)
+	if !ok {
+		return nil, nil
+	}
+
+	metadata, ok := info.PackageVersion.GetMetadata()
+	if !ok {
+		return nil, nil
+	}
+	container := metadata.GetContainer()
+	if container == nil {
+		return nil, nil
+	}
+	return container.Tags, nil
 }
 
 func tableGitHubPackageVersionList(ctx context.Context, d *plugin.QueryData, h *plugin.HydrateData) (interface{}, error) {
@@ -83,8 +99,7 @@ func tableGitHubPackageVersionList(ctx context.Context, d *plugin.QueryData, h *
 		return nil, nil
 	}
 
-	// Encode the package name, otherwise we will get 404 err if the package name looks like "steampipe/plugins/turbot/jira"
-	packageName = url.QueryEscape(*pkg.Name)
+	packageName = *pkg.Name
 
 	opts := &github.PackageListOptions{
 		ListOptions: github.ListOptions{
@@ -142,9 +157,6 @@ func tableGitHubPackageVersionGet(ctx context.Context, d *plugin.QueryData, h *p
 	name := d.EqualsQuals["package_name"].GetStringValue()
 	packageType := d.EqualsQuals["package_type"].GetStringValue()
 	packageVersionID := d.EqualsQuals["id"].GetInt64Value()
-
-	// Encode the package name, otherwise we will get 404 err if the package name looks like
-	name = url.QueryEscape(name)
 
 	// Fetch the package
 	pkgVersion, _, err := client.Organizations.PackageGetVersion(ctx, org, packageType, name, packageVersionID)

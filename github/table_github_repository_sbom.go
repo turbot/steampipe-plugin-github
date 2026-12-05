@@ -135,6 +135,9 @@ func getRepositorySBOM(ctx context.Context, client *github.Client, owner, repo s
 		}
 		var accepted *github.AcceptedError
 		if !errors.As(err, &accepted) {
+			if errors.Is(err, ctx.Err()) {
+				return nil, fmt.Errorf("waiting for SBOM generation for %s/%s: %w", owner, repo, ctx.Err())
+			}
 			return nil, err
 		}
 
@@ -142,7 +145,7 @@ func getRepositorySBOM(ctx context.Context, client *github.Client, owner, repo s
 		select {
 		case <-ctx.Done():
 			timer.Stop()
-			return nil, ctx.Err()
+			return nil, fmt.Errorf("waiting for SBOM generation for %s/%s: %w", owner, repo, ctx.Err())
 		case <-timer.C:
 		}
 	}
