@@ -21,7 +21,6 @@ To query this table using a [fine-grained access token](https://docs.github.com/
 
 **Important Notes**
 - You must specify both the `repository_full_name` and `environment_name` columns in `where` or `join` clause to query the table.
-- Environment names in GitHub can contain special characters and should be URL-encoded if needed.
 
 ## Examples
 

@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/google/go-github/v55/github"
+	"github.com/google/go-github/v93/github"
 	"github.com/turbot/steampipe-plugin-sdk/v6/grpc/proto"
 	"github.com/turbot/steampipe-plugin-sdk/v6/plugin"
 	"github.com/turbot/steampipe-plugin-sdk/v6/plugin/transform"
@@ -38,10 +38,10 @@ func tableGitHubAuditLog() *plugin.Table {
 			{Name: "actor_location", Type: proto.ColumnType_JSON, Description: "The actor's location at the moment of the action."},
 
 			// Optional columns, depending on the audit event
-			{Name: "team", Type: proto.ColumnType_STRING, Description: "The GitHub team, when the action relates to a team."},
+			{Name: "team", Type: proto.ColumnType_STRING, Description: "The GitHub team, when the action relates to a team.", Transform: transform.FromField("AdditionalFields.team")},
 			{Name: "user_login", Type: proto.ColumnType_STRING, Description: "The GitHub user, when the action relates to a user.", Transform: transform.FromField("User")},
-			{Name: "repo", Type: proto.ColumnType_STRING, Description: "The GitHub repository, when the action relates to a repository."},
-			{Name: "data", Type: proto.ColumnType_JSON, Description: "Additional data relating to the audit event."},
+			{Name: "repo", Type: proto.ColumnType_STRING, Description: "The GitHub repository, when the action relates to a repository.", Transform: transform.FromField("AdditionalFields.repo")},
+			{Name: "data", Type: proto.ColumnType_JSON, Description: "Additional data relating to the audit event.", Transform: transform.FromField("Data")},
 		}),
 	}
 }
